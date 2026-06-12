@@ -3,6 +3,7 @@ package com.github.houbb.nlp.hanzi.similar.bs;
 import com.github.houbb.heaven.support.instance.impl.Instances;
 import com.github.houbb.heaven.util.common.ArgUtil;
 import com.github.houbb.heaven.util.util.CollectionUtil;
+import com.github.houbb.nlp.hanzi.similar.api.CacheStats;
 import com.github.houbb.nlp.hanzi.similar.api.IHanziData;
 import com.github.houbb.nlp.hanzi.similar.api.IHanziSimilar;
 import com.github.houbb.nlp.hanzi.similar.api.IHanziSimilarContext;
@@ -10,7 +11,9 @@ import com.github.houbb.nlp.hanzi.similar.api.IHanziSimilarListData;
 import com.github.houbb.nlp.hanzi.similar.constant.HanziSimilarRateConst;
 import com.github.houbb.nlp.hanzi.similar.core.HanziSimilar;
 import com.github.houbb.nlp.hanzi.similar.core.HanziSimilarListDatas;
+import com.github.houbb.nlp.hanzi.similar.support.cache.CacheConfig;
 import com.github.houbb.nlp.hanzi.similar.support.data.HanziSimilarDatas;
+import com.github.houbb.nlp.hanzi.similar.support.similar.CachedHanziSimilar;
 import com.github.houbb.nlp.hanzi.similar.support.similar.HanziSimilarContext;
 import com.github.houbb.nlp.hanzi.similar.support.similar.HanziSimilars;
 
@@ -136,6 +139,24 @@ public final class HanziSimilarBs {
      */
     private IHanziSimilarContext context = null;
 
+    /**
+     * 是否启用缓存
+     * @since 1.5.0
+     */
+    private boolean cacheEnabled = false;
+
+    /**
+     * 缓存配置
+     * @since 1.5.0
+     */
+    private CacheConfig cacheConfig = CacheConfig.newInstance();
+
+    /**
+     * 缓存后的相似度实现
+     * @since 1.5.0
+     */
+    private CachedHanziSimilar cachedHanziSimilar = null;
+
     public HanziSimilarBs hanziSimilarListData(IHanziSimilarListData hanziSimilarListData) {
         ArgUtil.notNull(hanziSimilarListData, "hanziSimilarListData");
 
@@ -241,8 +262,46 @@ public final class HanziSimilarBs {
         return this;
     }
 
+    /**
+     * 启用缓存
+     * @param cacheEnabled 是否启用
+     * @return this
+     * @since 1.5.0
+     */
+    public HanziSimilarBs cacheEnabled(boolean cacheEnabled) {
+        this.cacheEnabled = cacheEnabled;
+        return this;
+    }
+
+    /**
+     * 设置缓存配置
+     * @param cacheConfig 缓存配置
+     * @return this
+     * @since 1.5.0
+     */
+    public HanziSimilarBs cacheConfig(CacheConfig cacheConfig) {
+        ArgUtil.notNull(cacheConfig, "cacheConfig");
+        this.cacheConfig = cacheConfig;
+        return this;
+    }
+
+    /**
+     * 设置缓存容量
+     * @param capacity 容量
+     * @return this
+     * @since 1.5.0
+     */
+    public HanziSimilarBs cacheCapacity(int capacity) {
+        ArgUtil.notNegative(capacity, "capacity");
+        this.cacheConfig.capacity(capacity);
+        return this;
+    }
+
     public HanziSimilarBs init() {
         this.context = buildContext();
+        if (cacheEnabled) {
+            this.cachedHanziSimilar = new CachedHanziSimilar(hanziSimilar, cacheConfig);
+        }
         return this;
     }
 
@@ -253,7 +312,22 @@ public final class HanziSimilarBs {
      * @return 结果
      */
     public double similar(char charOne, char charTwo) {
-        return hanziSimilar.similar(context, charOne+"", charTwo+"");
+        if (cacheEnabled && cachedHanziSimilar != null) {
+            return cachedHanziSimilar.similar(context, charOne + "", charTwo + "");
+        }
+        return hanziSimilar.similar(context, charOne + "", charTwo + "");
+    }
+
+    /**
+     * 获取缓存统计信息
+     * @return 缓存统计
+     * @since 1.5.0
+     */
+    public CacheStats cacheStats() {
+        if (cachedHanziSimilar != null) {
+            return cachedHanziSimilar.stats();
+        }
+        return null;
     }
 
     /**

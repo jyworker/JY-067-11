@@ -1,6 +1,7 @@
 package com.github.houbb.nlp.hanzi.similar.support.similar;
 
 import com.github.houbb.nlp.hanzi.similar.api.IHanziSimilar;
+import com.github.houbb.nlp.hanzi.similar.support.cache.CacheConfig;
 
 /**
  * @author binbin.hou
@@ -57,6 +58,28 @@ public final class HanziSimilars {
      */
     public static IHanziSimilar chaizi() {
         return new ChaiziSimilar();
+    }
+
+    /**
+     * 带缓存的相似度实现
+     * @param delegate 被代理的相似度实现
+     * @param capacity 缓存容量
+     * @return 实现
+     * @since 1.5.0
+     */
+    public static CachedHanziSimilar cached(IHanziSimilar delegate, int capacity) {
+        return new CachedHanziSimilar(delegate, capacity);
+    }
+
+    /**
+     * 带缓存的相似度实现
+     * @param delegate 被代理的相似度实现
+     * @param config 缓存配置
+     * @return 实现
+     * @since 1.5.0
+     */
+    public static CachedHanziSimilar cached(IHanziSimilar delegate, CacheConfig config) {
+        return new CachedHanziSimilar(delegate, config);
     }
 
 }
